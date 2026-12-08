@@ -1,0 +1,45 @@
+
+name: Проверка книжного клуба (без изменения данных)
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Полный HTTPS-адрес сайта GitHub Pages'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Установка Playwright
+        run: npm install --no-audit --no-fund
+
+      - name: Установка Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Запуск тестов без изменения данных
+        env:
+          BOOK_CLUB_URL: ${{ inputs.site_url }}
+        run: npm test
+
+      - name: Отчёт и скриншоты
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: book-club-test-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
