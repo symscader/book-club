@@ -2590,6 +2590,43 @@ document.addEventListener('keydown', event => {
   }
 });
 
+function filterArchiveBooks() {
+  const search = $('#archive-search')
+    .value.trim().toLocaleLowerCase('ru-RU');
+
+  const monthId = $('#archive-month').value;
+  const container = $('#archive-books');
+
+  let visibleCount = 0;
+
+  container.querySelectorAll('.archive-book-item').forEach(row => {
+    const matchesSearch = row.dataset.search.includes(search);
+    const matchesMonth =
+      monthId === 'all' || row.dataset.pollId === monthId;
+
+    const visible = matchesSearch && matchesMonth;
+
+    row.classList.toggle('hidden', !visible);
+
+    if (visible) visibleCount++;
+  });
+
+  let empty = $('#archive-filter-empty');
+
+  if (!empty) {
+    empty = document.createElement('div');
+    empty.id = 'archive-filter-empty';
+    empty.className = 'empty hidden';
+    container.append(empty);
+  }
+
+  empty.textContent = 'Ничего не найдено ♡';
+  empty.classList.toggle('hidden', visibleCount > 0);
+}
+
+$('#archive-search').addEventListener('input', filterArchiveBooks);
+$('#archive-month').addEventListener('change', filterArchiveBooks);
+
 async function loadArchive() {
   const container = $('#archive-books');
   const monthSelect = $('#archive-month');
@@ -2658,8 +2695,15 @@ async function loadArchive() {
     const winner = month.winner_book_id === book.id;
 
     const row = document.createElement('div');
-    row.className = 'book';
+    row.className = 'book archive-book-item';
     row.style.cursor = 'pointer';
+
+row.dataset.pollId = book.poll_id;
+row.dataset.search = [
+  book.title,
+  book.author,
+  book.proposer
+].filter(Boolean).join(' ').toLocaleLowerCase('ru-RU');
 
     const left = document.createElement('div');
     left.className = 'book-left';
@@ -2708,6 +2752,7 @@ async function loadArchive() {
     container.innerHTML =
       '<div class="empty">Книг пока нет ♡</div>';
   }
+  filterArchiveBooks();
 }
   
 async function renderHistory(){
