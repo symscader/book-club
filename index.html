@@ -1848,7 +1848,9 @@ function render(){
     ? `Всего отдано голосов: ${votes.length}`
     : 'Результаты пока скрыты ♡';
   $('#add-book-card').classList.toggle('hidden',!!poll?.is_closed);
-  $('#voter-row').classList.toggle('hidden',!!poll?.is_closed);
+  
+$('#voter-row').classList.toggle('hidden', !!poll?.is_closed || poll?.voting_open !== true);
+
   $('#close-poll').classList.toggle('hidden',!!poll?.is_closed);
   $('#reopen-poll').classList.toggle('hidden',!poll?.is_closed);
   $('#toggle-results').textContent=poll?.show_results?'Скрыть результаты':'Показать результаты';
