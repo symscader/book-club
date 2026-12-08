@@ -1927,8 +1927,8 @@ btn.classList.toggle('hidden',  !poll?.is_closed && poll?.voting_open !== true);
   });
   paintVotePicker();paintTie()
 }
-function toggleVoteChoice(bookId,ownBook){
-  if(!poll||poll.is_closed||ownBook)return;
+function toggleVoteChoice(bookId,ownBook){  
+  if (!poll || poll.is_closed || poll.voting_open !== true || ownBook) return;
   if(selectedVotes.has(bookId)){selectedVotes.delete(bookId)}
   else{
     if(selectedVotes.size>=2){
