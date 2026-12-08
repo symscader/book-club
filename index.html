@@ -1073,6 +1073,23 @@ button:focus-visible {
   }
 }
 
+/* Красивый выбор месяца в архиве */
+.archive-month-picker {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+#archive-month-button {
+  width: 100%;
+  min-height: 48px;
+}
+
+#archive-month-options {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
 </style>
 
 </head>
@@ -1300,9 +1317,36 @@ button:focus-visible {
       aria-label="Поиск книг в архиве"
     >
 
-    <select id="archive-month" aria-label="Выбрать месяц">
-      <option value="all">Все месяцы</option>
-    </select>
+    
+<div class="archive-month-picker" id="archive-month-picker">
+
+  <select id="archive-month" class="hidden"
+          aria-label="Выбрать месяц">
+    <option value="all">Все месяцы</option>
+  </select>
+
+  <button
+    id="archive-month-button"
+    class="rating-picker-button"
+    type="button"
+    aria-haspopup="listbox"
+    aria-expanded="false"
+    aria-controls="archive-month-options"
+  >
+    <span id="archive-month-label">Все месяцы</span>
+    <span class="rating-picker-arrow"
+          aria-hidden="true"></span>
+  </button>
+
+  <div
+    id="archive-month-options"
+    class="rating-picker-options hidden"
+    role="listbox"
+    aria-label="Месяцы книжного архива"
+  ></div>
+
+</div>
+
   </div>
 
   <div id="archive-books" class="books">
@@ -2478,6 +2522,74 @@ select.innerHTML = '<option value="">Выбери книгу ♡</option>';
   syncRatingPicker();
 }
 
+function closeArchiveMonthPicker() {
+  $('#archive-month-options').classList.add('hidden');
+  $('#archive-month-button')
+    .setAttribute('aria-expanded', 'false');
+}
+
+function syncArchiveMonthPicker() {
+  const select = $('#archive-month');
+  const label = $('#archive-month-label');
+  const list = $('#archive-month-options');
+
+  if (!select || !label || !list) return;
+
+  const selected = select.selectedOptions[0];
+
+  label.textContent = selected
+    ? selected.textContent
+    : 'Все месяцы';
+
+  list.innerHTML = '';
+
+  [...select.options].forEach(option => {
+    const item = document.createElement('button');
+
+    item.type = 'button';
+    item.className = 'rating-picker-option';
+    item.textContent = option.textContent;
+    item.setAttribute('role', 'option');
+    item.setAttribute(
+      'aria-selected',
+      String(option.value === select.value)
+    );
+
+    item.addEventListener('click', () => {
+      select.value = option.value;
+
+      select.dispatchEvent(new Event('change'));
+
+      syncArchiveMonthPicker();
+      closeArchiveMonthPicker();
+    });
+
+    list.append(item);
+  });
+}
+
+$('#archive-month-button').addEventListener('click', () => {
+  const list = $('#archive-month-options');
+  const button = $('#archive-month-button');
+
+  const willOpen = list.classList.contains('hidden');
+
+  list.classList.toggle('hidden', !willOpen);
+  button.setAttribute('aria-expanded', String(willOpen));
+});
+
+document.addEventListener('click', event => {
+  if (!event.target.closest('#archive-month-picker')) {
+    closeArchiveMonthPicker();
+  }
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    closeArchiveMonthPicker();
+  }
+});
+
 async function loadArchive() {
   const container = $('#archive-books');
   const monthSelect = $('#archive-month');
@@ -2532,6 +2644,7 @@ async function loadArchive() {
     option.textContent = p.title;
     monthSelect.append(option);
   });
+  syncArchiveMonthPicker();
 
   container.innerHTML = '';
 
