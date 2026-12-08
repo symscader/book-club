@@ -1,0 +1,13 @@
+{
+  "name": "book-club-readonly-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Безопасные автотесты публичной части книжного клуба",
+  "scripts": {
+    "test": "playwright test",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
