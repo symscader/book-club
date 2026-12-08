@@ -1912,7 +1912,10 @@ const info=document.createElement('div'),
     const btn=document.createElement('button');btn.type='button';
     btn.className=chosen?'primary':'soft';
     btn.textContent=poll?.is_closed?'Завершено':(chosen?'Выбрано ✓':'Выбрать');
-    btn.disabled=!!poll?.is_closed || ownBook;
+    
+btn.disabled = !!poll?.is_closed || poll?.voting_open !== true || ownBook;
+btn.classList.toggle('hidden',  !poll?.is_closed && poll?.voting_open !== true);
+
     btn.addEventListener('click',()=>toggleVoteChoice(b.id,ownBook));
     side.append(c,btn);
 
