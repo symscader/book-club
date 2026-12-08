@@ -1090,6 +1090,24 @@ button:focus-visible {
   overflow-y: auto;
 }
 
+/* Выбор года на книжной полке */
+.history-year-picker {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+  margin: 4px 0 18px;
+}
+
+#history-year-button {
+  width: 100%;
+  min-height: 48px;
+}
+
+#history-year-options {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
 </style>
 
 </head>
@@ -1360,6 +1378,32 @@ button:focus-visible {
 
 <section class="card">
 <div class="top"><h2>Наша книжная полка 📖</h2><span class="status">прошлые победители</span></div>
+  
+<div class="history-year-picker" id="history-year-picker">
+  <select id="history-year" class="hidden" aria-label="Выбрать год">
+    <option value="">Загружаем годы...</option>
+  </select>
+
+  <button
+    id="history-year-button"
+    class="rating-picker-button"
+    type="button"
+    aria-haspopup="listbox"
+    aria-expanded="false"
+    aria-controls="history-year-options"
+  >
+    <span id="history-year-label">Загружаем годы...</span>
+    <span class="rating-picker-arrow" aria-hidden="true"></span>
+  </button>
+
+  <div
+    id="history-year-options"
+    class="rating-picker-options hidden"
+    role="listbox"
+    aria-label="Годы книжной полки"
+  ></div>
+</div>
+
 <div id="history" class="history"><div class="empty">Пока история только начинается ♡</div></div>
 </section>
 </main>
@@ -1859,7 +1903,7 @@ const [
   {data:monthPolls,error:me}
 ]=await Promise.all([
   db.from('polls').select('*').eq('is_active',true).order('created_at',{ascending:false}).limit(1),
-  db.from('polls').select('*').eq('is_closed',true).not('winner_book_id','is',null).order('closed_at',{ascending:false}).limit(24),
+  db.from('polls').select('*').eq('is_closed',true).not('winner_book_id','is',null).order('closed_at',{ascending:false}).limit(1000),
   db.from('polls').select('*').eq('reading_month',currentMonth).not('winner_book_id','is',null).limit(1)
 ]);
 
@@ -2766,14 +2810,126 @@ row.dataset.search = [
   filterArchiveBooks();
 }
   
+function closeHistoryYearPicker() {
+  $('#history-year-options').classList.add('hidden');
+  $('#history-year-button')
+    .setAttribute('aria-expanded', 'false');
+}
+
+function syncHistoryYearPicker() {
+  const select = $('#history-year');
+  const label = $('#history-year-label');
+  const list = $('#history-year-options');
+
+  if (!select || !label || !list) return;
+
+  // Берём год из названия месяца голосования.
+  const years = [...new Set(
+    historyPolls
+      .filter(p => p.winner_book_id)
+      .map(p => {
+        const match = String(p.title || '')
+          .match(/\b(20\d{2})\b/);
+
+        return match
+          ? match[1]
+          : String(p.reading_month || p.closed_at || '')
+              .slice(0, 4);
+      })
+      .filter(year => /^20\d{2}$/.test(year))
+  )].sort((a, b) => Number(b) - Number(a));
+
+  const previousYear = select.value;
+
+  select.innerHTML = '';
+
+  years.forEach(year => {
+    const option = document.createElement('option');
+    option.value = year;
+    option.textContent = `${year} год ♡`;
+    select.append(option);
+  });
+
+  if (years.includes(previousYear)) {
+    select.value = previousYear;
+  } else if (years.length) {
+    select.value = years[0];
+  }
+
+  label.textContent = select.selectedOptions[0]
+    ?.textContent || 'Пока нет победителей ♡';
+
+  list.innerHTML = '';
+
+  [...select.options].forEach(option => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'rating-picker-option';
+    item.setAttribute('role', 'option');
+    item.setAttribute(
+      'aria-selected',
+      String(option.value === select.value)
+    );
+
+    item.textContent = option.textContent;
+
+    item.addEventListener('click', () => {
+      select.value = option.value;
+      closeHistoryYearPicker();
+      renderHistory();
+    });
+
+    list.append(item);
+  });
+}
+
+$('#history-year-button').addEventListener('click', () => {
+  const list = $('#history-year-options');
+  const button = $('#history-year-button');
+
+  const willOpen = list.classList.contains('hidden');
+
+  list.classList.toggle('hidden', !willOpen);
+  button.setAttribute('aria-expanded', String(willOpen));
+});
+
+document.addEventListener('click', event => {
+  if (!event.target.closest('#history-year-picker')) {
+    closeHistoryYearPicker();
+  }
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    closeHistoryYearPicker();
+  }
+});
+
 async function renderHistory(){
   if(!historyPolls.length){$('#history').innerHTML='<div class="empty">Пока история только начинается ♡</div>';return}
+  
+  syncHistoryYearPicker();
+
+  const selectedYear = $('#history-year').value;
+
+  const visibleHistoryPolls = historyPolls.filter(p => {
+    const match = String(p.title || '')
+      .match(/\b(20\d{2})\b/);
+
+    const year = match
+      ? match[1]
+      : String(p.reading_month || p.closed_at || '')
+          .slice(0, 4);
+
+    return year === selectedYear;
+  });
+
   const winnerIds=[...new Set(historyPolls.map(p=>p.winner_book_id).filter(Boolean))];
   const ratings = await loadBookRatings(winnerIds);
   let winners=[];
   if(winnerIds.length){const {data}=await db.from('books').select('*').in('id',winnerIds);winners=data||[]}
   $('#history').innerHTML='';
-  historyPolls.forEach(p=>{
+  visibleHistoryPolls.forEach(p=>{
     const b=winners.find(x=>x.id===p.winner_book_id);if(!b)return;
     const row=document.createElement('div');row.className='history-item';row.style.cursor='pointer';row.addEventListener('click',()=>openBookDialog(b));
     const month=document.createElement('div');month.className='history-month';month.textContent=p.title;
