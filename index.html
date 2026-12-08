@@ -1819,6 +1819,29 @@ function paintVotePicker(){
 }
 function render(){
   const counts=getCounts(),reveal=!!poll?.show_results||!!poll?.is_closed||isAdmin,max=Math.max(0,...Object.values(counts));
+  
+  const votingStatus = $('#admin-voting-status');
+  const votingToggle = $('#admin-voting-toggle');
+
+  if (votingStatus && votingToggle) {
+    const votingFinished = !!poll?.is_closed;
+    const votingOpen = poll?.voting_open === true;
+
+    if (votingFinished) {
+      votingStatus.textContent = '👑 Голосование завершено';
+      votingToggle.textContent = 'Голосование завершено';
+      votingToggle.disabled = true;
+    } else if (votingOpen) {
+      votingStatus.textContent = '💗 Голосование открыто';
+      votingToggle.textContent = 'Приостановить голосование ♡';
+      votingToggle.disabled = false;
+    } else {
+      votingStatus.textContent = '📚 Идёт сбор предложений';
+      votingToggle.textContent = 'Открыть голосование ♡';
+      votingToggle.disabled = false;
+    }
+  }
+
   $('#summary').textContent = poll?.is_closed
   ? `Голосование завершено · ${votes.length} голос(ов)`
   : poll?.show_results
