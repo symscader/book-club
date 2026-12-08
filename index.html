@@ -1060,6 +1060,7 @@ button:focus-visible {
 #archive-month {
   cursor: pointer;
   background-color: #f5e8ed;
+  padding-right: 32px;
 }
 
 #archive-search::placeholder {
@@ -2477,6 +2478,124 @@ select.innerHTML = '<option value="">Выбери книгу ♡</option>';
   syncRatingPicker();
 }
 
+async function loadArchive() {
+  const container = $('#archive-books');
+  const monthSelect = $('#archive-month');
+
+  if (!container || !monthSelect) return;
+
+  container.innerHTML =
+    '<div class="empty">Загружаем книжные находки ♡</div>';
+
+  // Получаем завершённые месяцы.
+  const { data: polls, error: pollsError } = await db
+    .from('polls')
+    .select('id, title, winner_book_id')
+    .eq('is_closed', true)
+    .order('created_at', { ascending: false });
+
+  if (pollsError) {
+    console.error('Ошибка загрузки архива:', pollsError);
+    container.textContent = 'Не удалось загрузить архив ♡';
+    return;
+  }
+
+  const archivedPolls = polls || [];
+
+  if (!archivedPolls.length) {
+    container.innerHTML =
+      '<div class="empty">Архив пока пуст ♡</div>';
+    return;
+  }
+
+  const pollIds = archivedPolls.map(p => p.id);
+
+  // Получаем все предложенные книги этих месяцев.
+  const { data: books, error: booksError } = await db
+    .from('books')
+    .select('*')
+    .in('poll_id', pollIds)
+    .order('created_at', { ascending: true });
+
+  if (booksError) {
+    console.error('Ошибка загрузки книг архива:', booksError);
+    container.textContent = 'Не удалось загрузить книги ♡';
+    return;
+  }
+
+  monthSelect.innerHTML =
+    '<option value="all">Все месяцы</option>';
+
+  archivedPolls.forEach(p => {
+    const option = document.createElement('option');
+    option.value = p.id;
+    option.textContent = p.title;
+    monthSelect.append(option);
+  });
+
+  container.innerHTML = '';
+
+  (books || []).forEach(book => {
+    const month = archivedPolls.find(
+      p => p.id === book.poll_id
+    );
+
+    if (!month) return;
+
+    const winner = month.winner_book_id === book.id;
+
+    const row = document.createElement('div');
+    row.className = 'book';
+    row.style.cursor = 'pointer';
+
+    const left = document.createElement('div');
+    left.className = 'book-left';
+
+    const cover = document.createElement('div');
+    cover.className = 'book-cover';
+
+    if (book.cover_url) {
+      const img = document.createElement('img');
+      img.src = book.cover_url;
+      img.alt = 'Обложка ' + book.title;
+      cover.append(img);
+    } else {
+      cover.textContent = '📖';
+    }
+
+    const info = document.createElement('div');
+
+    const title = document.createElement('div');
+    title.className = 'book-title';
+    title.textContent =
+      (winner ? '👑 ' : '') + book.title;
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = [
+      book.author,
+      month.title,
+      book.proposer
+        ? 'Предложила: ' + book.proposer
+        : ''
+    ].filter(Boolean).join(' · ');
+
+    info.append(title, meta);
+    left.append(cover, info);
+    row.append(left);
+
+    row.addEventListener('click', () => {
+      openBookDialog(book);
+    });
+
+    container.append(row);
+  });
+
+  if (!container.children.length) {
+    container.innerHTML =
+      '<div class="empty">Книг пока нет ♡</div>';
+  }
+}
   
 async function renderHistory(){
   if(!historyPolls.length){$('#history').innerHTML='<div class="empty">Пока история только начинается ♡</div>';return}
@@ -2909,7 +3028,9 @@ bookDlg.addEventListener('click',e=>{
   }
 });
 db.auth.onAuthStateChange(async()=>{await checkAdmin();await load()});
-(async()=>{await checkAdmin();await load()})();
+
+(async()=>{  await checkAdmin();  await load();  await loadArchive();})();
+
 })();
 </script>
 </body>
