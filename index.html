@@ -2590,12 +2590,16 @@ document.addEventListener('keydown', event => {
   }
 });
 
+
 function filterArchiveBooks() {
   const search = $('#archive-search')
     .value.trim().toLocaleLowerCase('ru-RU');
 
   const monthId = $('#archive-month').value;
   const container = $('#archive-books');
+
+  // По умолчанию архив свёрнут.
+  const hasFilter = search.length > 0 || monthId !== 'all';
 
   let visibleCount = 0;
 
@@ -2604,7 +2608,7 @@ function filterArchiveBooks() {
     const matchesMonth =
       monthId === 'all' || row.dataset.pollId === monthId;
 
-    const visible = matchesSearch && matchesMonth;
+    const visible = hasFilter && matchesSearch && matchesMonth;
 
     row.classList.toggle('hidden', !visible);
 
@@ -2616,13 +2620,20 @@ function filterArchiveBooks() {
   if (!empty) {
     empty = document.createElement('div');
     empty.id = 'archive-filter-empty';
-    empty.className = 'empty hidden';
+    empty.className = 'empty';
     container.append(empty);
   }
 
-  empty.textContent = 'Ничего не найдено ♡';
-  empty.classList.toggle('hidden', visibleCount > 0);
+  empty.textContent = !hasFilter
+    ? 'Выбери месяц или найди интересующую книгу ♡'
+    : 'Ничего не найдено ♡';
+
+  empty.classList.toggle(
+    'hidden',
+    hasFilter && visibleCount > 0
+  );
 }
+
 
 $('#archive-search').addEventListener('input', filterArchiveBooks);
 $('#archive-month').addEventListener('change', filterArchiveBooks);
