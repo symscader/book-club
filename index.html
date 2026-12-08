@@ -1847,8 +1847,9 @@ function render(){
   : poll?.show_results
     ? `Всего отдано голосов: ${votes.length}`
     : 'Результаты пока скрыты ♡';
-  $('#add-book-card').classList.toggle('hidden',!!poll?.is_closed);
-  
+ 
+$('#add-book-card').classList.toggle( 'hidden', !poll || poll.is_closed || poll.submissions_closed === true || poll.voting_open === true);
+
 $('#voter-row').classList.toggle('hidden', !!poll?.is_closed || poll?.voting_open !== true);
 
   $('#close-poll').classList.toggle('hidden',!!poll?.is_closed);
@@ -2520,7 +2521,13 @@ $('#voter').addEventListener('input',()=>{
 $('#book-form').addEventListener('submit', async e => {
   e.preventDefault();
 
-  if (!poll || poll.is_closed) return;
+  
+if (  !poll ||  poll.is_closed ||  poll.submissions_closed === true ||  poll.voting_open === true) {
+  $('#book-notice').textContent =
+    'Приём предложений уже завершён ♡';
+  return;
+}
+
 
   const title = clean($('#title').value);
   const author = clean($('#author').value);
