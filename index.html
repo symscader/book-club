@@ -2601,6 +2601,55 @@ async function deleteBook(id,title){
   const {error}=await db.from('books').delete().eq('id',id);
   $('#admin-notice').textContent=error?'Ошибка: '+error.message:'Книга удалена.';await load()
 }
+  
+$('#admin-voting-toggle').addEventListener('click', async () => {
+  if (!isAdmin || !poll || poll.is_closed) return;
+
+  const button = $('#admin-voting-toggle');
+  const notice = $('#admin-notice');
+
+  const currentlyOpen = poll.voting_open === true;
+  const nextState = !currentlyOpen;
+
+  const message = nextState
+    ? 'Открыть голосование? Девочки смогут выбирать книги и сохранять голоса.'
+    : 'Приостановить голосование? Все существующие голоса сохранятся, но новые временно приниматься не будут.';
+
+  if (!confirm(message)) return;
+
+  button.disabled = true;
+  button.textContent = 'Сохраняем... ♡';
+  notice.textContent = '';
+
+  try {
+    const { error } = await db.rpc(
+      'set_book_club_voting_open',
+      {
+        p_poll_id: poll.id,
+        p_open: nextState
+      }
+    );
+
+    if (error) throw error;
+
+    await load();
+
+    notice.textContent = nextState
+      ? 'Голосование открыто! ♡'
+      : 'Голосование приостановлено ♡';
+
+  } catch (error) {
+    console.error('Ошибка управления голосованием:', error);
+
+    notice.textContent =
+      'Не удалось изменить состояние голосования: ' +
+      error.message;
+  } finally {
+    button.disabled = false;
+    render();
+  }
+});
+
 $('#close-poll').addEventListener('click',async()=>{
   if(!isAdmin||!poll)return;
   const lead=leaders();
