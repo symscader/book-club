@@ -1239,6 +1239,35 @@ button:focus-visible {
 
 </section>
 
+<!-- Архив всех предложенных книг -->
+<section id="archive-card" class="card">
+  <div class="top">
+    <h2>Архив книжных предложений 📚</h2>
+    <span class="status">Все наши книжные находки ♡</span>
+  </div>
+
+  <div class="archive-filters">
+    <input
+      id="archive-search"
+      type="search"
+      placeholder="Поиск по названию или автору..."
+      aria-label="Поиск книг в архиве"
+    >
+
+    <select id="archive-month" aria-label="Выбрать месяц">
+      <option value="all">Все месяцы</option>
+    </select>
+  </div>
+
+  <div id="archive-books" class="books">
+    <div class="empty">
+      Скоро здесь появятся все наши книжные предложения ♡
+    </div>
+  </div>
+
+  <div id="archive-pagination"></div>
+</section>
+
 <section class="card">
 <div class="top"><h2>Наша книжная полка 📖</h2><span class="status">прошлые победители</span></div>
 <div id="history" class="history"><div class="empty">Пока история только начинается ♡</div></div>
