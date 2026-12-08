@@ -1027,6 +1027,51 @@ button:focus-visible {
   color: #75475b;
 }
 
+/* Фильтры архива книжных предложений */
+.archive-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 12px;
+  margin: 18px 0 20px;
+  align-items: center;
+}
+
+#archive-search,
+#archive-month {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 11px 16px;
+  border: 1px solid #e4cbd3;
+  border-radius: 14px;
+  background: #fffafc;
+  color: #86576a;
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+#archive-search:focus,
+#archive-month:focus {
+  border-color: #c96e83;
+  box-shadow: 0 0 0 3px #f7e3e8;
+}
+
+#archive-month {
+  cursor: pointer;
+  background-color: #f5e8ed;
+}
+
+#archive-search::placeholder {
+  color: #a58a94;
+}
+
+@media (max-width: 600px) {
+  .archive-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
 </style>
 
 </head>
