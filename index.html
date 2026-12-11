@@ -2850,11 +2850,22 @@ function syncHistoryYearPicker() {
     select.append(option);
   });
 
-  if (years.includes(previousYear)) {
-    select.value = previousYear;
-  } else if (years.length) {
-    select.value = years[0];
-  }
+ 
+const currentYear = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Europe/Chisinau',
+  year: 'numeric'
+}).format(new Date());
+
+const defaultYear =
+  years.find(year => Number(year) <= Number(currentYear))
+  || years[0];
+
+if (years.includes(previousYear)) {
+  select.value = previousYear;
+} else if (defaultYear) {
+  select.value = defaultYear;
+}
+
 
   label.textContent = select.selectedOptions[0]
     ?.textContent || 'Пока нет победителей ♡';
